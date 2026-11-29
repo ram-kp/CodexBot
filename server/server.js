@@ -6,7 +6,7 @@ import rateLimit from 'express-rate-limit'
 import fetch from "node-fetch";
 
 dotenv.config()
-const API_TOKEN = process.env.HF_TOKEN
+const API_TOKEN = process.env.GEMINI_API_KEY
 const app = express();
 
 //  const limiter = rateLimit({
@@ -44,16 +44,15 @@ const app = express();
          const prompt = req.body.prompt;
          console.log(prompt)
          const response = await fetch(
-         "https://router.huggingface.co/v1/chat/completions",
+         "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
          {
             headers: {
-               Authorization: `Bearer ${API_TOKEN}`,
+               "x-goog-api-key": API_TOKEN,
                "Content-Type": "application/json",
             },
             method: "POST",
             body: JSON.stringify({
-               model: "meta-llama/Llama-3.1-8B-Instruct",
-               messages: [{ role: "user", content: prompt }],
+               contents: [{ parts: [{ text: prompt }] }],
             }),
          }
          );
@@ -61,7 +60,7 @@ const app = express();
          if (!response.ok) {
             return res.status(response.status).send({ error: result });
          }
-         const generatedText = result?.choices?.[0]?.message?.content;
+         const generatedText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
          console.log(generatedText)
          res.status(200).send({
                bot: `${generatedText ?? ""}`
