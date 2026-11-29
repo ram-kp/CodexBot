@@ -71,7 +71,7 @@
   const messageDiv = document.getElementById(uniqueId)
   loader(messageDiv)
   console.log("data ", data.get('prompt'));
-  const response = await fetch("https://codex-bot-server-le73wrc5e-ram-kp.vercel.app/", {
+  const response = await fetch("https://codex-bot-server.vercel.app/", {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'
