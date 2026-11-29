@@ -4,7 +4,7 @@ import cors from 'cors'
 import { Configuration, OpenAIApi } from 'openai'
 import rateLimit from 'express-rate-limit'
 import fetch from "node-fetch";
-const API_TOKEN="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"
+const API_TOKEN = process.env.HF_TOKEN
 
  dotenv.config()
  const app = express();
@@ -23,7 +23,7 @@ const API_TOKEN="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"
 
 // Stopped giving free credits
 //  const configuration = new Configuration({
-//     apiKey: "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",
+//     apiKey: "FIX_ME",
 //  });
 //  const openai = new OpenAIApi(configuration);
 
