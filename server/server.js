@@ -38,34 +38,58 @@ const app = express();
     })
  })
 
+const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+
+async function callGemini(model, prompt, timeoutMs = 4500) {
+    const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+            headers: {
+                "x-goog-api-key": API_TOKEN,
+                "Content-Type": "application/json",
+            },
+            method: "POST",
+            body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }],
+            }),
+            signal: AbortSignal.timeout(timeoutMs),
+        }
+    );
+    const result = await response.json();
+    return { response, result };
+}
+
  app.post('/', async (req, res) => {
     try{
          console.log("i am here")
          const prompt = req.body.prompt;
          console.log(prompt)
-         const response = await fetch(
-         "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
-         {
-            headers: {
-               "x-goog-api-key": API_TOKEN,
-               "Content-Type": "application/json",
-            },
-            method: "POST",
-            body: JSON.stringify({
-               contents: [{ parts: [{ text: prompt }] }],
-            }),
-         }
-         );
-         const result = await response.json();
-         if (!response.ok) {
-            return res.status(response.status).send({ error: result });
-         }
-         const generatedText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-         console.log(generatedText)
-         res.status(200).send({
-               bot: `${generatedText ?? ""}`
-         })
 
+         let lastStatus = 500;
+         let lastError = null;
+
+         for (const model of GEMINI_MODELS) {
+            try {
+               const { response, result } = await callGemini(model, prompt);
+               if (response.ok) {
+                  const generatedText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                  console.log(generatedText);
+                  return res.status(200).send({
+                     bot: `${generatedText ?? ""}`
+                  });
+               }
+               lastStatus = response.status;
+               lastError = result;
+               if (response.status !== 503 && response.status !== 429) {
+                  break;
+               }
+            } catch (err) {
+               lastStatus = 504;
+               lastError = { message: err.message || "Request timed out" };
+            }
+         }
+
+         return res.status(lastStatus).send({ error: lastError });
     }catch(error){
         console.log(error)
         res.status(500).send({ error })
