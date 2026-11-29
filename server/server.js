@@ -4,10 +4,10 @@ import cors from 'cors'
 import { Configuration, OpenAIApi } from 'openai'
 import rateLimit from 'express-rate-limit'
 import fetch from "node-fetch";
-const API_TOKEN = process.env.HF_TOKEN
 
- dotenv.config()
- const app = express();
+dotenv.config()
+const API_TOKEN = process.env.HF_TOKEN
+const app = express();
 
 //  const limiter = rateLimit({
 //     windowMs: 5 * 60 * 1000,
@@ -44,17 +44,26 @@ const API_TOKEN = process.env.HF_TOKEN
          const prompt = req.body.prompt;
          console.log(prompt)
          const response = await fetch(
-         "https://api-inference.huggingface.co/models/microsoft/DialoGPT-medium",
+         "https://router.huggingface.co/hf-inference/models/microsoft/DialoGPT-medium",
          {
-            headers: { Authorization: `Bearer ${API_TOKEN}` },
+            headers: {
+               Authorization: `Bearer ${API_TOKEN}`,
+               "Content-Type": "application/json",
+            },
             method: "POST",
-            body: prompt,
+            body: JSON.stringify({ inputs: prompt }),
          }
          );
          const result = await response.json();
-         console.log(result.generated_text)
+         if (!response.ok) {
+            return res.status(response.status).send({ error: result });
+         }
+         const generatedText = Array.isArray(result)
+            ? result[0]?.generated_text
+            : result?.generated_text;
+         console.log(generatedText)
          res.status(200).send({
-               bot: `${result.generated_text}`
+               bot: `${generatedText ?? ""}`
          })
 
     }catch(error){
