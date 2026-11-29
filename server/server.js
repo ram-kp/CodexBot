@@ -44,23 +44,24 @@ const app = express();
          const prompt = req.body.prompt;
          console.log(prompt)
          const response = await fetch(
-         "https://router.huggingface.co/hf-inference/models/microsoft/DialoGPT-medium",
+         "https://router.huggingface.co/v1/chat/completions",
          {
             headers: {
                Authorization: `Bearer ${API_TOKEN}`,
                "Content-Type": "application/json",
             },
             method: "POST",
-            body: JSON.stringify({ inputs: prompt }),
+            body: JSON.stringify({
+               model: "meta-llama/Llama-3.1-8B-Instruct",
+               messages: [{ role: "user", content: prompt }],
+            }),
          }
          );
          const result = await response.json();
          if (!response.ok) {
             return res.status(response.status).send({ error: result });
          }
-         const generatedText = Array.isArray(result)
-            ? result[0]?.generated_text
-            : result?.generated_text;
+         const generatedText = result?.choices?.[0]?.message?.content;
          console.log(generatedText)
          res.status(200).send({
                bot: `${generatedText ?? ""}`
